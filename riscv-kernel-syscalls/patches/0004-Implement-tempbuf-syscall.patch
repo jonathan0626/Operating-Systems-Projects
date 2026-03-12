@@ -1,0 +1,168 @@
+From e5019a9861df1e7152d46141d89f45d803f18adf Mon Sep 17 00:00:00 2001
+From: jonathan <jonathanpeng.en14@nycu.edu.tw>
+Date: Tue, 25 Nov 2025 14:04:46 +0000
+Subject: [PATCH 4/4] Implement tempbuf syscall
+
+---
+ kernel/tempbuf_syscall.c | 149 +++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 149 insertions(+)
+ create mode 100644 kernel/tempbuf_syscall.c
+
+diff --git a/kernel/tempbuf_syscall.c b/kernel/tempbuf_syscall.c
+new file mode 100644
+index 000000000..744e1c46e
+--- /dev/null
++++ b/kernel/tempbuf_syscall.c
+@@ -0,0 +1,149 @@
++// kernel/tempbuf_syscall.c
++#include <linux/kernel.h>
++#include <linux/syscalls.h>
++#include <linux/uaccess.h>   // copy_from_user, copy_to_user
++#include <linux/slab.h>      // kmalloc, kfree, kcalloc
++#include <linux/list.h>      // list_head
++#include <linux/mutex.h>     // mutex
++#include <linux/errno.h>
++
++enum mode { PRINT, ADD, REMOVE };
++
++/* 單筆節點：長度 + 自由長度字串 */
++struct temp_node {
++    struct list_head list;
++    size_t len;
++    char data[];  // 彈性陣列，長度 = len，NUL 非必要，但我們會多配 1 個位元組放 NUL 方便 printk
++};
++
++/* 全域 List 與鎖（跨行程共享，作業測試 OK） */
++static LIST_HEAD(tempbuf_head);
++static DEFINE_MUTEX(tempbuf_lock);
++
++SYSCALL_DEFINE3(tempbuf, int, mode, void __user *, data, size_t, size)
++{
++    long ret = 0;
++
++    /* 對齊講義：需檢查非法 user 指標或 size=0 → -EFAULT */
++    if (!data || size == 0)
++        return -EFAULT;
++
++    switch (mode) {
++    case ADD: {
++        struct temp_node *node;
++
++        /* 配 node + 字串 + 1 (給 NUL，方便 printk 使用 %s) */
++        node = kmalloc(sizeof(*node) + size + 1, GFP_KERNEL);
++        if (!node)
++            return -ENOMEM;
++
++        node->len = size;
++        if (copy_from_user(node->data, data, size)) {
++            kfree(node);
++            return -EFAULT;
++        }
++        node->data[size] = '\0';  // 方便 printk，不影響邏輯
++
++        mutex_lock(&tempbuf_lock);
++        list_add_tail(&node->list, &tempbuf_head);  // 尾插，維持插入順序
++        mutex_unlock(&tempbuf_lock);
++
++        printk(KERN_INFO "[tempbuf] Added: %.*s\n", (int)size, node->data);
++        ret = 0;
++        break;
++    }
++
++    case REMOVE: {
++        char *kbuf = NULL;
++        struct temp_node *pos, *n;
++        bool found = false;
++
++        kbuf = kmalloc(size, GFP_KERNEL);
++        if (!kbuf)
++            return -ENOMEM;
++        if (copy_from_user(kbuf, data, size)) {
++            kfree(kbuf);
++            return -EFAULT;
++        }
++
++        mutex_lock(&tempbuf_lock);
++        list_for_each_entry_safe(pos, n, &tempbuf_head, list) {
++            if (pos->len == size && !memcmp(pos->data, kbuf, size)) {
++                list_del(&pos->list);
++                printk(KERN_INFO "[tempbuf] Removed: %.*s\n", (int)size, pos->data);
++                kfree(pos);
++                found = true;
++                ret = 0;
++                break;  // 只移除第一個符合的
++            }
++        }
++        mutex_unlock(&tempbuf_lock);
++        kfree(kbuf);
++
++        if (!found)
++            ret = -ENOENT;
++        break;
++    }
++
++    case PRINT: {
++        char *out = NULL;
++        size_t outcap = size;            // 使用者提供的緩衝大小
++        size_t outlen = 0;               // 目前已填入的長度（不含 NUL）
++        bool first = true;
++        struct temp_node *pos;
++
++        /* 準備輸出緩衝（至少 1 bytes 以便寫入 NUL） */
++        out = kcalloc(outcap ? outcap : 1, sizeof(char), GFP_KERNEL);
++        if (!out)
++            return -ENOMEM;
++
++        mutex_lock(&tempbuf_lock);
++        list_for_each_entry(pos, &tempbuf_head, list) {
++            size_t need = pos->len;
++            size_t remain;
++
++            /* 插入前先塞一個空白（非第一個） */
++            if (!first) {
++                if (outlen + 1 < outcap)  // 保留一個位元組給 NUL
++                    out[outlen] = ' ';
++                outlen += (outlen + 1 <= outcap) ? 1 : 1;  // 計數仍算 1
++            }
++            first = false;
++
++            /* 複製當前字串，最多複到 outcap-1 */
++            remain = (outcap > 0 && outcap > outlen) ? (outcap - 1 - outlen) : 0;
++            if (remain > 0) {
++                size_t cpy = (need <= remain) ? need : remain;
++                memcpy(out + outlen, pos->data, cpy);
++            }
++            outlen += need;  // 計數用實際需求，回傳值要的是字元數（不含 NUL），可超過 outcap-1
++        }
++        mutex_unlock(&tempbuf_lock);
++
++        /* NUL 結尾（若 outcap==0 前面已被 EFAULT 擋掉） */
++        if (outcap > 0)
++            out[min(outlen, outcap - 1)] = '\0';
++
++        /* 複回使用者空間：只複現在 outcap 範圍內的內容（含 NUL） */
++        if (copy_to_user(data, out, (outcap > 0) ? min(outlen, outcap - 1) + 1 : 0)) {
++            kfree(out);
++            return -EFAULT;
++        }
++
++        /* 只印實際複到使用者緩衝的可見內容，避免刷太多 */
++        printk(KERN_INFO "[tempbuf] %.*s\n",
++               (int)((outcap > 0) ? min(outlen, outcap - 1) : 0), out);
++
++        /* 回傳「拷貝到使用者緩衝的字元數，不含 NUL」 */
++        ret = (outcap > 0) ? (long)min(outlen, outcap - 1) : 0;
++        kfree(out);
++        break;
++    }
++
++    default:
++        ret = -EINVAL;  // 非講義規格的 mode，保守處理
++        break;
++    }
++
++    return ret;
++}
+-- 
+2.43.0
+

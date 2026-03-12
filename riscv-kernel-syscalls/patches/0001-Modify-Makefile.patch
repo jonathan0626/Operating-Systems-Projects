@@ -1,0 +1,28 @@
+From b7bad0ac3b980f753b2c6eb91f4cda1133a11a08 Mon Sep 17 00:00:00 2001
+From: jonathan <jonathanpeng.en14@nycu.edu.tw>
+Date: Tue, 30 Sep 2025 13:36:35 +0000
+Subject: [PATCH 1/4] Modify Makefile
+
+Add revstr_syscall.o to the kernel build.
+
+Signed-off-by: jonathan <jonathanpeng.en14@nycu.edu.tw>
+---
+ kernel/Makefile | 2 ++
+ 1 file changed, 2 insertions(+)
+
+diff --git a/kernel/Makefile b/kernel/Makefile
+index d754e0be1..d0bd034da 100644
+--- a/kernel/Makefile
++++ b/kernel/Makefile
+@@ -53,6 +53,8 @@ obj-y += rcu/
+ obj-y += livepatch/
+ obj-y += dma/
+ obj-y += entry/
++obj-y += revstr_syscall.o
++obj-y += tempbuf_syscall.o
+ obj-$(CONFIG_MODULES) += module/
+ 
+ obj-$(CONFIG_KCMP) += kcmp.o
+-- 
+2.43.0
+
