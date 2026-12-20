@@ -1,162 +1,60 @@
-# KFetch Kernel Module
+# Kfetch · Linux character device
 
-A Linux kernel module that provides a lightweight `neofetch`-style system summary through a custom character device.
+[Systems lab](../README.md) · [Driver](kfetch_mod.c) · [Binary interface](kfetch.h) · [Tests](kfetch_test.c)
 
-This project creates `/dev/kfetch`. Reading from the device returns an ASCII logo together with selected system information such as kernel release, CPU architecture, CPU count, memory usage, uptime, and number of running processes. Writing to the device updates a bitmask that controls which fields are displayed.
+Read `/dev/kfetch` to get one Linux system report. Write a four-byte mask to choose which fields appear. A reader can consume the report one byte at a time while another process changes the selection.
 
-## Folder Structure
+## Try it
 
-```text
-03-kfetch-kernel-module/
-├── kfetch_mod.c
-├── Makefile
-└── README.md
+From this directory, run the native checks without kernel headers, elevated privileges or an installed module.
+
+```sh
+make test
+./kfetch_cli --help
 ```
 
-## Features
+The fixture test runs the [same formatter](kfetch_report.h) as the driver. It checks all 64 masks, field order, long UTS names and undersized output buffers. The CLI rejects malformed arguments before opening the device.
 
-- Implements a custom Linux kernel module in C
-- Registers a character device at `/dev/kfetch`
-- Exposes runtime system information through kernel-space file operations
-- Supports selective output through a writable bitmask
-- Protects shared state with a mutex for concurrent access
-- Formats output with an ASCII logo and aligned text layout
+For a complete device test, run `make qemu` at the repository root. To use the [client](kfetch_cli.c) in a Linux guest where the module is already loaded, run these commands inside the guest.
 
-## Reported Information
-
-The module can display the following fields:
-
-- Kernel release
-- CPU model / architecture
-- Number of CPUs
-- Memory usage
-- Uptime
-- Number of running processes
-
-## Bitmask Flags
-
-```c
-#define KFETCH_RELEASE   (1 << 0)
-#define KFETCH_NUM_CPUS  (1 << 1)
-#define KFETCH_CPU_MODEL (1 << 2)
-#define KFETCH_MEM       (1 << 3)
-#define KFETCH_UPTIME    (1 << 4)
-#define KFETCH_NUM_PROCS (1 << 5)
-#define KFETCH_FULL_INFO ((1 << 6) - 1)
+```sh
+./kfetch_cli          # Read the current selection
+./kfetch_cli 0x09     # Select kernel release and memory
+./kfetch_cli 63       # Restore all six fields
 ```
 
-Examples:
+## Device contract
 
-- `KFETCH_RELEASE | KFETCH_MEM` shows only kernel release and memory information
-- `KFETCH_FULL_INFO` shows all supported fields
+A write replaces the shared mask with **one native-endian unsigned 32-bit integer**. The default is 63. Mask 0 retains the logo, hostname and separator. An incorrect byte count or unknown bit returns `EINVAL`. An inaccessible input buffer returns `EFAULT`. Failed writes leave the selection unchanged.
 
-## How It Works
+| Display order | Flag | Value | Source |
+| --- | --- | ---: | --- |
+| Kernel | `KFETCH_RELEASE` | 1 | UTS release |
+| CPU | `KFETCH_CPU_MODEL` | 4 | UTS architecture |
+| CPUs | `KFETCH_NUM_CPUS` | 2 | Online / possible CPUs |
+| Mem | `KFETCH_MEM` | 8 | Free / total RAM in MiB, displayed as MB for compatibility |
+| Procs | `KFETCH_NUM_PROCS` | 32 | Process leaders counted under RCU |
+| Uptime | `KFETCH_UPTIME` | 16 | Whole minutes since boot |
 
-### Read Path
+**Snapshot lifetime.** Each readable open owns a buffer and cursor. The first nonempty read samples the global mask once and formats the selected fields. Further reads consume those bytes until EOF. Reopen the device for fresh data. A zero-length read does not start the snapshot.
 
-When a user reads `/dev/kfetch`, the module:
+**Concurrency.** One mutex protects the cursor and report of each open file description. File descriptors shared through `dup` or `fork` share that cursor. Independent opens can proceed concurrently. An atomic mask update never changes an existing snapshot. Updating the mask and starting a new read are separate operations, so another writer can change the selection between them.
 
-- snapshots the current display mask
-- collects system information inside the kernel
-- builds a formatted output buffer
-- returns the result to user space
+## Build against a kernel
 
-### Write Path
-
-When a user writes to `/dev/kfetch`, the module:
-
-- expects exactly one integer value
-- validates the incoming mask
-- updates the global display configuration
-
-The write interface expects a binary integer, not a plain text string.
-
-## Build
-
-The provided `Makefile` builds the module against an external Linux kernel tree.
-
-```bash
-make
+```sh
+make client                                  # Native userspace client
+make module                                  # Running kernel's build directory
+make module KDIR="$KERNEL_BUILD" ARCH=riscv CROSS_COMPILE=riscv64-linux-gnu-
+make guest CROSS_COMPILE=riscv64-linux-gnu-
 ```
 
-Default build variables:
+For cross-compilation, set `KERNEL_BUILD` to the built RISC-V kernel tree, including its configuration and `Module.symvers`. The driver handles both the [Linux 6.1](https://github.com/torvalds/linux/blob/v6.1/include/linux/device/class.h) and [Linux 6.4+](https://github.com/torvalds/linux/blob/v6.4/include/linux/device/class.h) forms of `class_create`.
 
-```make
-ARCH ?= riscv
-CROSS_COMPILE ?= riscv64-linux-gnu-
-KDIR ?= $(PWD)/../linux-v6.8-devkit
-```
+| Artifact | Role |
+| --- | --- |
+| `kfetch_mod.ko` | External kernel module for the selected build |
+| `kfetch_cli.riscv` | Static RISC-V client |
+| `kfetch_test` | Static guest test for the actual device |
 
-You can override them if needed:
-
-```bash
-make ARCH=riscv CROSS_COMPILE=riscv64-linux-gnu- KDIR=/path/to/linux-tree
-```
-
-## Load and Test
-
-Insert the module:
-
-```bash
-sudo insmod kfetch_mod.ko
-```
-
-Check that the device exists:
-
-```bash
-ls -l /dev/kfetch
-```
-
-Read the default output:
-
-```bash
-cat /dev/kfetch
-```
-
-Remove the module:
-
-```bash
-sudo rmmod kfetch_mod
-```
-
-## Example: Update the Display Mask
-
-Because the module expects a raw integer, a small helper program or a binary write method is needed.
-
-Example using Python:
-
-```bash
-python3 - <<'PY'
-import struct
-with open('/dev/kfetch', 'wb') as f:
-    f.write(struct.pack('i', 0b001001))
-PY
-```
-
-Then read again:
-
-```bash
-cat /dev/kfetch
-```
-
-## Implementation Highlights
-
-- Uses `alloc_chrdev_region`, `cdev_add`, `class_create`, and `device_create` to register the device
-- Uses `si_meminfo`, `ktime_get_boottime_ts64`, `num_online_cpus`, and process iteration to collect runtime system data
-- Uses a mutex to protect the global mask shared by concurrent readers and writers
-- Rejects malformed writes and unknown bit settings defensively
-
-## Learning Goals
-
-This project demonstrates:
-
-- Linux kernel module development
-- character device registration and file operations
-- kernel/user space data transfer
-- synchronization with mutexes
-- collecting runtime system information inside the kernel
-
-## Notes
-
-- This repository includes only the source files and README.
-- The original course report is intentionally not included.
+The guest test writes every legal mask, reads in chunks of 1–7 bytes, checks repeated EOF and invalid writes, then interleaves two opens with a duplicated descriptor. A successful run restores the full mask and prints `kfetch: PASS`.
