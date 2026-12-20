@@ -1,69 +1,41 @@
-From ff6b417fda5498d76128aa14597e307808a02238 Mon Sep 17 00:00:00 2001
-From: jonathan <jonathanpeng.en14@nycu.edu.tw>
-Date: Tue, 30 Sep 2025 13:37:00 +0000
-Subject: [PATCH 3/4] Implement revstr syscall
+Subject: [PATCH 3/4] kernel: Reverse bounded byte ranges in place
 
-Reverse the first N bytes in place, log origin/reversed strings, and return 0.
-
-Signed-off-by: jonathan <jonathanpeng.en14@nycu.edu.tw>
----
- kernel/revstr_syscall.c | 47 +++++++++++++++++++++++++++++++++++++++++
- 1 file changed, 47 insertions(+)
- create mode 100644 kernel/revstr_syscall.c
+Treat the supplied length as authoritative, including embedded NULs.
+Limit scratch space to 1 MiB and keep the payload out of the log.
 
 diff --git a/kernel/revstr_syscall.c b/kernel/revstr_syscall.c
 new file mode 100644
-index 000000000..c7105f02c
 --- /dev/null
 +++ b/kernel/revstr_syscall.c
-@@ -0,0 +1,47 @@
-+// kernel/revstr_syscall.c
+@@ -0,0 +1,31 @@
++/* The user length covers raw bytes, including any embedded zeroes. */
 +#include <linux/kernel.h>
++#include <linux/sizes.h>
++#include <linux/slab.h>
 +#include <linux/syscalls.h>
-+#include <linux/uaccess.h>  // copy_from_user, copy_to_user
-+#include <linux/slab.h>     // kmalloc, kfree
-+#include <linux/sizes.h>    // SZ_1G
++#include <linux/uaccess.h>
 +
 +SYSCALL_DEFINE2(revstr, char __user *, buf, size_t, len)
 +{
-+    char *kbuf;
-+    size_t i;
++	char *bytes;
++	size_t i;
++	long ret = -EFAULT;
 +
-+    if (!buf)
-+        return -EINVAL;
-+    if (len == 0 || len > (size_t)SZ_1G)
-+        return -EINVAL;
++	if (!buf || !len || len > SZ_1M)
++		return -EINVAL;
 +
-+    kbuf = kmalloc(len, GFP_KERNEL);
-+    if (!kbuf)
-+        return -ENOMEM;
++	bytes = kvmalloc(len, GFP_KERNEL_ACCOUNT);
++	if (!bytes)
++		return -ENOMEM;
++	if (copy_from_user(bytes, buf, len))
++		goto out;
 +
-+    if (copy_from_user(kbuf, buf, len)) {
-+        kfree(kbuf);
-+        return -EFAULT;
-+    }
++	for (i = 0; i < len / 2; i++)
++		swap(bytes[i], bytes[len - i - 1]);
 +
-+    /* 印出原字串（安全：用 %.*s 指定長度） */
-+    printk(KERN_INFO "The origin string: %.*s\n", (int)len, kbuf);
-+
-+    /* 反轉前 len 個 bytes */
-+    for (i = 0; i < len / 2; ++i) {
-+        char t = kbuf[i];
-+        kbuf[i] = kbuf[len - 1 - i];
-+        kbuf[len - 1 - i] = t;
-+    }
-+
-+    /* 印出反轉後字串 */
-+    printk(KERN_INFO "The reversed string: %.*s\n", (int)len, kbuf);
-+
-+    if (copy_to_user(buf, kbuf, len)) {
-+        kfree(kbuf);
-+        return -EFAULT;
-+    }
-+
-+    kfree(kbuf);
-+    return 0;
++	if (!copy_to_user(buf, bytes, len))
++		ret = 0;
++out:
++	kvfree(bytes);
++	return ret;
 +}
--- 
-2.43.0
-

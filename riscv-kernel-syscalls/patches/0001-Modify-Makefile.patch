@@ -1,17 +1,9 @@
-From b7bad0ac3b980f753b2c6eb91f4cda1133a11a08 Mon Sep 17 00:00:00 2001
-From: jonathan <jonathanpeng.en14@nycu.edu.tw>
-Date: Tue, 30 Sep 2025 13:36:35 +0000
-Subject: [PATCH 1/4] Modify Makefile
+Subject: [PATCH 1/4] kernel: Build revstr and tempbuf into the lab kernel
 
-Add revstr_syscall.o to the kernel build.
-
-Signed-off-by: jonathan <jonathanpeng.en14@nycu.edu.tw>
----
- kernel/Makefile | 2 ++
- 1 file changed, 2 insertions(+)
+Link both implementations into vmlinux so the syscall table can
+resolve them before userspace starts.
 
 diff --git a/kernel/Makefile b/kernel/Makefile
-index d754e0be1..d0bd034da 100644
 --- a/kernel/Makefile
 +++ b/kernel/Makefile
 @@ -53,6 +53,8 @@ obj-y += rcu/
@@ -23,6 +15,3 @@ index d754e0be1..d0bd034da 100644
  obj-$(CONFIG_MODULES) += module/
  
  obj-$(CONFIG_KCMP) += kcmp.o
--- 
-2.43.0
-

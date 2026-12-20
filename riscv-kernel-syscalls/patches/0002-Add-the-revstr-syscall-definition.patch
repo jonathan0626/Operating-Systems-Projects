@@ -1,18 +1,9 @@
-From 4a9b374d59b8146f8627507dce066f0167a8c22a Mon Sep 17 00:00:00 2001
-From: jonathan <jonathanpeng.en14@nycu.edu.tw>
-Date: Tue, 30 Sep 2025 13:36:53 +0000
-Subject: [PATCH 2/4] Add the revstr syscall definition
+Subject: [PATCH 2/4] asm-generic: Register both Linux 6.1 lab syscalls
 
-Declare sys_revstr prototype and assign __NR_revstr=451 in asm-generic/unistd.h.
-
-Signed-off-by: jonathan <jonathanpeng.en14@nycu.edu.tw>
----
- include/linux/syscalls.h          | 3 +++
- include/uapi/asm-generic/unistd.h | 8 +++++++-
- 2 files changed, 10 insertions(+), 1 deletion(-)
+Reserve 451 and 452 for the isolated RISC-V image only. Keep the
+syscall count one past the last entry in the table.
 
 diff --git a/include/linux/syscalls.h b/include/linux/syscalls.h
-index a34b0f9a9..9a46d46ef 100644
 --- a/include/linux/syscalls.h
 +++ b/include/linux/syscalls.h
 @@ -1276,6 +1276,9 @@ asmlinkage long sys_old_mmap(struct mmap_arg_struct __user *arg);
@@ -20,23 +11,22 @@ index a34b0f9a9..9a46d46ef 100644
  asmlinkage long sys_ni_syscall(void);
  
 +asmlinkage long sys_revstr(char __user *buf, size_t len);
-+asmlinkage long sys_tempbuf(int mode, void *data, size_t size);
++asmlinkage long sys_tempbuf(int mode, void __user *data, size_t size);
 +
  #endif /* CONFIG_ARCH_HAS_SYSCALL_WRAPPER */
  
  
 diff --git a/include/uapi/asm-generic/unistd.h b/include/uapi/asm-generic/unistd.h
-index 45fa180cc..4949b482c 100644
 --- a/include/uapi/asm-generic/unistd.h
 +++ b/include/uapi/asm-generic/unistd.h
 @@ -886,8 +886,14 @@ __SYSCALL(__NR_futex_waitv, sys_futex_waitv)
  #define __NR_set_mempolicy_home_node 450
  __SYSCALL(__NR_set_mempolicy_home_node, sys_set_mempolicy_home_node)
  
-+#define __NR_revstr        451
++#define __NR_revstr 451
 +__SYSCALL(__NR_revstr, sys_revstr)
 +
-+#define __NR_tempbuf        452
++#define __NR_tempbuf 452
 +__SYSCALL(__NR_tempbuf, sys_tempbuf)
 +
  #undef __NR_syscalls
@@ -45,6 +35,3 @@ index 45fa180cc..4949b482c 100644
  
  /*
   * 32 bit systems traditionally used different
--- 
-2.43.0
-
