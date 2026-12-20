@@ -1,167 +1,77 @@
-# Linux Thread Scheduling Demo
+# Linux thread scheduling
 
-This project is a small Linux scheduling experiment written in C for **RISC-V Linux**. It creates multiple POSIX threads and assigns each thread a specific scheduling policy and priority so that the behavior of the Linux scheduler can be observed more clearly.
+[Projects](../README.md) · [Worker lifecycle](sched_demo.c) · [CLI validation](config.c) · [Trace writer](trace.c) · [Tests](tests/test_sched.py)
 
-The program is designed to compare thread execution under:
+Run POSIX threads on one logical CPU and compare **elapsed time** with **CPU time**. Each worker spins for three rounds. The default mode prints one line at the beginning of each round. Trace mode records the same workload in memory and writes a CSV after all workers finish.
 
-- `SCHED_NORMAL` (`SCHED_OTHER`)
-- `SCHED_FIFO`
+## Try it on Linux
 
-It also binds execution to **CPU 0**, synchronizes thread startup with a **pthread barrier**, and uses a **busy-wait loop** instead of `sleep()` to make scheduler behavior easier to observe.
+From this directory, use a C11 compiler, Linux pthreads and Make. The default experiment needs no real-time privileges.
 
-## Suggested Folder Name
-
-`02-linux-thread-scheduling-demo`
-
-## Suggested File Names
-
-- `sched_demo.c`
-- `Makefile`
-- `README.md`
-
-## Project Structure
-
-```text
-02-linux-thread-scheduling-demo/
-├── README.md
-├── Makefile
-└── sched_demo.c
-```
-
-## What This Project Demonstrates
-
-- Creating multiple POSIX threads with `pthread`
-- Assigning thread scheduling policies explicitly
-- Setting real-time priorities for `SCHED_FIFO`
-- Binding both the process and worker threads to **CPU 0**
-- Synchronizing thread start timing with `pthread_barrier_t`
-- Observing scheduling differences through repeated CPU-bound execution
-
-## Source Files
-
-### `sched_demo.c`
-The main program. It:
-
-- parses command-line arguments
-- validates scheduling policy and priority combinations
-- creates threads with explicit scheduling attributes
-- runs each thread three times in a CPU-bound loop
-- prints execution messages to show scheduling order
-
-### `Makefile`
-Builds the program as a **static RISC-V executable** using:
-
-```bash
-riscv64-linux-gnu-gcc
-```
-
-The default output binary is:
-
-```bash
-sched_demo
-```
-
-## Build
-
-```bash
+```sh
 make
+./sched_demo -n 3 -t 0.02 -s NORMAL,NORMAL,NORMAL -p -1,-1,-1
+./sched_demo -n 3 -t 0.02 -s NORMAL,NORMAL,NORMAL -p -1,-1,-1 --trace -
 ```
 
-To clean the build:
+The first command after the build prints nine lines such as `Thread 0 is running`. Each ID appears three times. The order can vary between runs.
 
-```bash
+| Argument | Meaning |
+| --- | --- |
+| `-n` | Positive worker count. IDs start at zero. |
+| `-t` | Wall-time target in seconds per round, at least one nanosecond. |
+| `-s` | One comma-separated policy per worker, either `NORMAL` or `FIFO`. |
+| `-p` | Matching priorities. Use `-1` for `NORMAL` and a supported real-time priority for `FIFO`. |
+| `--trace FILE` | Write CSV to the given path, replacing an existing file. Use `-` for standard output. |
+
+### Compare scheduling policies
+
+In a disposable Linux guest configured for real-time scheduling, compare one normal worker and two FIFO workers.
+
+```sh
+./sched_demo -n 3 -t 0.01 -s NORMAL,FIFO,FIFO -p -1,10,20 --trace mixed.csv
+```
+
+Linux maps the normal policy to `SCHED_OTHER` with priority zero. A runnable FIFO worker can preempt lower-priority work on that CPU. Keep the experiment short. If the kernel denies FIFO scheduling, the program reports the failure, wakes any waiting workers and exits with a nonzero status. See [Linux scheduler policies and permissions](https://man7.org/linux/man-pages/man7/sched.7.html).
+
+## Read a trace
+
+Use the [trace renderer](../tools/trace.py) to plot a fresh run with the Python 3 standard library.
+
+```sh
+mkdir -p ../build
+./sched_demo -n 3 -t 0.02 -s NORMAL,NORMAL,NORMAL -p -1,-1,-1 --trace ../build/normal.csv
+python3 ../tools/trace.py ../build/normal.csv -o ../build/normal.svg
+```
+
+![Example of a recorded scheduling experiment](../docs/scheduler.svg)
+
+The writer sorts completed rounds by their start times. The [Linux clock definitions](https://man7.org/linux/man-pages/man2/clock_gettime.2.html) explain why the two time measurements can differ.
+
+| CSV fields | Interpretation |
+| --- | --- |
+| `thread`, `round` | Worker ID and round number from 1 to 3. |
+| `policy`, `priority`, `cpu` | Verified policy, kernel priority and logical CPU at startup. |
+| `start_ns`, `end_ns` | Round boundaries relative to a common `CLOCK_MONOTONIC` origin. |
+| `cpu_ns` | CPU time consumed by this worker during that round, measured with `CLOCK_THREAD_CPUTIME_ID`. |
+
+Two overlapping rows on a single CPU mean both rounds were in progress during part of the same interval. A preempted worker's deadline continues to advance. The difference between elapsed and CPU time can include preemption and measurement overhead. The trace does not identify exact context switches.
+
+## Startup and failure handling
+
+1. Validate both lists before starting workers. Choose the first CPU allowed by the caller's affinity mask, which may exclude CPU 0.
+2. Set scheduling attributes explicitly. Each worker [inherits the CPU mask](https://man7.org/linux/man-pages/man3/pthread_create.3.html), verifies its CPU and policy, then enters a cancellable start gate.
+3. The last arrival records the shared clock origin and releases the group. A setup failure cancels the gate even if some workers have yet to arrive.
+4. Workers own separate sample slots. The main thread joins every created worker before reading those slots or writing a trace.
+
+## Build and test
+
+```sh
+make test
+make riscv
 make clean
 ```
 
-## Usage
-
-```bash
-./sched_demo -n <num_threads> -t <time_wait> -s <policy_list> -p <priority_list>
-```
-
-### Arguments
-
-- `-n` : number of threads
-- `-t` : busy-wait time in seconds for each execution round
-- `-s` : comma-separated scheduling policy list (`NORMAL` or `FIFO`)
-- `-p` : comma-separated priority list
-
-## Policy and Priority Rules
-
-- If a thread uses `NORMAL`, its priority must be `-1`
-- If a thread uses `FIFO`, its priority must be within the valid Linux `SCHED_FIFO` priority range
-- The number of entries in `-s` and `-p` must match `-n`
-
-## Example Commands
-
-### Example 1: all threads use normal scheduling
-
-```bash
-./sched_demo -n 3 -t 1.0 -s NORMAL,NORMAL,NORMAL -p -1,-1,-1
-```
-
-### Example 2: all threads use FIFO with different priorities
-
-```bash
-sudo ./sched_demo -n 3 -t 1.0 -s FIFO,FIFO,FIFO -p 10,20,30
-```
-
-### Example 3: mixed policies
-
-```bash
-sudo ./sched_demo -n 3 -t 1.0 -s NORMAL,FIFO,FIFO -p -1,10,20
-```
-
-## Expected Output Style
-
-The program prints messages such as:
-
-```text
-Thread 0 is running
-Thread 0 is running
-Thread 0 is running
-Thread 1 is running
-...
-```
-
-Because each thread runs the same busy-wait workload three times, the output order helps reveal how the scheduler chooses CPU time among threads under different policy and priority settings.
-
-## Implementation Highlights
-
-### 1. Explicit scheduling attributes
-Each thread is created with:
-
-- `PTHREAD_EXPLICIT_SCHED`
-- `pthread_attr_setschedpolicy()`
-- `pthread_attr_setschedparam()`
-
-This ensures the requested scheduling policy and priority are applied directly to each worker thread.
-
-### 2. CPU affinity
-The process and each worker thread are pinned to **CPU 0** using:
-
-- `sched_setaffinity()`
-- `pthread_setaffinity_np()`
-
-This reduces interference from CPU migration and makes scheduling behavior easier to analyze.
-
-### 3. Barrier synchronization
-A `pthread_barrier_t` is used so that all worker threads begin their workload at nearly the same time, improving fairness in scheduling observation.
-
-### 4. Busy waiting instead of sleep
-The project uses a custom `busy_wait()` function based on `clock_gettime(CLOCK_MONOTONIC, ...)` instead of `sleep()`, so each thread continuously occupies CPU time and exposes scheduler behavior more clearly.
-
-## Notes
-
-- Running with `SCHED_FIFO` usually requires elevated privileges.
-- If real-time scheduling permissions are unavailable, `pthread_create()` may fail.
-- This project is intended for scheduler behavior observation, not for production use.
-
-## Skills Shown
-
-- Linux systems programming
-- POSIX threads (`pthread`)
-- Thread scheduling policies and priorities
-- CPU affinity control
-- Command-line parsing in C
-- Cross-compilation for RISC-V
+- `make test` builds the native executable and runs Python 3 integration tests. A [test-only linker shim](tests/fail_second.c) denies the second thread creation to exercise cancellation without requesting real-time privileges.
+- `make riscv` builds a static `sched_demo.riscv` for a RISC-V Linux guest. The default compiler is `riscv64-linux-gnu-gcc`. Override its prefix with `CROSS_COMPILE` if needed. For the full guest workflow, use `make qemu` from the [repository root](../README.md).
+- `make clean` removes binaries and keeps saved traces.
