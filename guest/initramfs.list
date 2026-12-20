@@ -1,0 +1,11 @@
+# Paths on the right are relative to the staging directory.
+dir /dev 0755 0 0
+dir /proc 0555 0 0
+dir /sys 0555 0 0
+nod /dev/console 0600 0 0 c 5 1
+file /init init 0755 0 0
+file /syscall_test syscall_test 0755 0 0
+file /sched_demo sched_demo.riscv 0755 0 0
+file /kfetch_test kfetch_test 0755 0 0
+file /kfetch_cli kfetch_cli.riscv 0755 0 0
+file /kfetch_mod.ko kfetch_mod.ko 0644 0 0

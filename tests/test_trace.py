@@ -1,0 +1,75 @@
+"""Contract tests for the serial transcript, CSV and published chart."""
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+import xml.etree.ElementTree as ET
+
+from tools.trace import HEADER, extract_guest, parse_trace, render
+
+ROOT = Path(__file__).resolve().parents[1]
+RECORDING = ROOT / "docs" / "guest.txt"
+LOG = RECORDING.read_text(encoding="utf-8")
+
+
+class TraceTests(unittest.TestCase):
+    def test_reproduce_chart(self):
+        cases = extract_guest(LOG)
+        self.assertEqual(list(cases), ["normal", "mixed"])
+        svg = render([parse_trace(lines) for lines in cases.values()])
+        self.assertEqual(svg, (ROOT / "docs/scheduler.svg").read_text(encoding="utf-8"))
+        bars = ET.fromstring(svg).findall(".//{*}rect[@data-round]")
+        self.assertEqual(len(bars), 18)
+        self.assertTrue(all(float(bar.get("width")) > 0 for bar in bars))
+
+    def test_missing_or_conflicting_evidence(self):
+        for marker in ["OSLAB PASS", "PASS syscall suite", "PASS module lifecycle",
+                       "kfetch: PASS", "END normal", "BEGIN mixed"]:
+            with self.subTest(marker=marker), self.assertRaises(ValueError):
+                extract_guest(LOG.replace(marker, ""))
+        for extra in ["OSLAB FAIL", "OSLAB PASS", "Kernel panic"]:
+            with self.assertRaises(ValueError):
+                extract_guest(LOG + "\n" + extra)
+
+    def test_policy_and_timing_checks(self):
+        first = extract_guest(LOG)["normal"][1]
+        fields = first.split(",")
+        fields[6] = str(int(fields[5]) + 1)
+        for altered in [LOG.replace("FIFO,20,", "FIFO,21,"),
+                        LOG.replace("NORMAL,0,", "NORMAL,9,", 1),
+                        LOG.replace("NORMAL,0,0,", "NORMAL,0,1,", 1),
+                        LOG.replace(first, ",".join(fields))]:
+            with self.assertRaises(ValueError):
+                extract_guest(altered)
+
+    def test_bad_rows(self):
+        valid = [HEADER, "0,1,NORMAL,0,2,0,8,5", "0,2,NORMAL,0,2,9,14,4",
+                 "0,3,NORMAL,0,2,17,23,4"]
+        self.assertEqual(len(parse_trace(valid)), 1)
+        for second in ["", valid[1], "0,2,NORMAL,0,2,7,14,4", "0,2,FIFO,10,2,9,14,4",
+                       "0,2,NORMAL,0,2,9,8,4", "0,2,<svg>,0,2,9,14,4"]:
+            with self.subTest(row=second), self.assertRaises(ValueError):
+                parse_trace([*valid[:2], second, valid[-1]])
+        for rows in [[], valid[:1], valid[:-1], valid + [valid[2]]]:
+            with self.assertRaises(ValueError):
+                parse_trace(rows)
+
+    def test_export(self):
+        with tempfile.TemporaryDirectory() as temp:
+            folder = Path(temp)
+            out = folder / "trace.html"
+            subprocess.run([sys.executable, str(ROOT / "tools/trace.py"), "--guest-log",
+                            str(RECORDING), "-o", str(folder / "trace.svg"), "--html", str(out)],
+                           check=True, capture_output=True)
+            for name in ["normal", "mixed"]:
+                rows = (folder / f"{name}.csv").read_text().splitlines()
+                self.assertEqual(len(parse_trace(rows)), 3)
+            html = out.read_text(encoding="utf-8")
+            self.assertIn("QEMU · RV64", html)
+            self.assertNotIn("<!-- TRACE -->", html)
+            self.assertNotIn("<script src=", html)
+
+
+if __name__ == "__main__":
+    unittest.main()

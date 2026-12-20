@@ -1,91 +1,41 @@
-# Operating Systems Projects
+# Linux Operating Systems Lab
 
-A collection of three operating systems projects covering Linux kernel development, thread scheduling, and kernel module programming on RISC-V/Linux environments.
+**Two system calls, a scheduler experiment and a character device, tested together on RISC-V Linux.** A single command builds the kernel, boots a disposable QEMU guest and checks all three projects.
 
-## Repository Overview
+[System calls](riscv-kernel-syscalls/) · [Thread scheduling](linux-thread-scheduling-demo/) · [Kfetch driver](kfetch-kernel-module/) · [Run the labs](#run-the-labs)
 
-This repository contains three mini-projects completed as part of an Operating Systems course. Each project focuses on a different systems programming topic:
+## What gets the CPU?
 
-1. **RISC-V Kernel Syscalls**  
-   Built and modified a custom Linux kernel on RISC-V, and implemented two custom system calls: `revstr` and `tempbuf`.
+Three workers share one virtual CPU. Each worker busy-waits for **25 ms of elapsed time** per round, three times. The two runs below use the same program and change only the scheduling policies and priorities.
 
-2. **Linux Thread Scheduling Demo**  
-   Developed a multithreaded scheduling demo to compare Linux scheduling policies such as `SCHED_NORMAL` and `SCHED_FIFO`, using CPU affinity, barriers, and priority settings.
+![Measured elapsed intervals and CPU time for three normal workers and a mixed FIFO run.](docs/scheduler.svg)
 
-3. **Kfetch Kernel Module**  
-   Implemented a Linux kernel module that provides a simple `kfetch`-style interface through a character device, allowing configurable system information output.
+In this [recorded run](docs/guest.txt), the three normal workers each used about **27 ms of CPU time** across their three rounds. With FIFO priorities 20 and 10, T2 and T1 finished before T0 began its first round at **151.31 ms**. The bars include time spent off CPU. Their overlap shows why elapsed time and CPU time answer different questions.
 
-## Repository Structure
+Run `make report` to explore each interval in `build/example/scheduler.html`. It works offline with Python 3 and a browser.
 
-```text
-Operating-Systems-Projects/
-├── README.md
-├── riscv-kernel-syscalls/
-│   ├── README.md
-│   ├── patches/
-│   └── config/
-├── linux-thread-scheduling-demo/
-│   ├── README.md
-│   ├── Makefile
-│   └── sched_demo.c
-└── kfetch-kernel-module/
-    ├── README.md
-    ├── Makefile
-    └── kfetch_mod.c
+## Three interfaces to Linux
+
+| Project | Implementation | What the tests check |
+| --- | --- | --- |
+| [RISC-V system calls](riscv-kernel-syscalls/README.md) | Reverse raw bytes in place with `revstr`. Share a bounded, mutex-protected list with `tempbuf`. | Embedded zeros, short buffers, duplicate keys, capacity and concurrent processes |
+| [POSIX threads](linux-thread-scheduling-demo/README.md) | Pin workers to one allowed CPU, synchronize startup and record both clocks outside the output path. | Invalid options, restricted CPU affinity, partial startup failure and trace consistency |
+| [Kfetch kernel module](kfetch-kernel-module/README.md) | Expose a six-field system report through `/dev/kfetch`. Each reader keeps a stable snapshot. | All 64 masks, short reads, shared cursors, invalid writes and module unload |
+
+## Run the labs
+
+For a quick check on Linux, use GCC, Make, Git and Python 3. No elevated privileges are needed.
+
+```sh
+make check    # Native tests, no custom kernel required
+make trace    # Measure local NORMAL workers and write build/native.html
+make report   # Rebuild the published comparison from the recorded guest output
 ```
 
-## Project Details
+For the full exercise, install the [RV64 build prerequisites](docs/reproduction.md#build-prerequisites), then run `make qemu`. The [guest test runner](guest/init.c) loads Kfetch and runs both FIFO workers inside the VM. It uses no network, shared disk or host kernel module.
 
-### 1. RISC-V Kernel Syscalls
+A successful run prints `OSLAB PASS` and verifies **18 recorded intervals**. The new trace report is saved to `build/scheduler.html`.
 
-This project focuses on Linux kernel compilation and syscall implementation on a RISC-V environment.
+[Build and verification guide](docs/reproduction.md) · [Guest transcript](docs/guest.txt) · [CI workflow](.github/workflows/labs.yml)
 
-**Key topics**
-- Building a custom Linux kernel for RISC-V
-- Booting with QEMU
-- Adding custom syscalls to the kernel
-- Kernel-space buffer handling and string processing
-
-**Implemented syscalls**
-- `revstr`: reverses a user-provided string
-- `tempbuf`: stores and retrieves data through a temporary kernel buffer
-
-### 2. Linux Thread Scheduling Demo
-
-This project demonstrates how Linux thread scheduling policies affect execution order and runtime behavior.
-
-**Key topics**
-- POSIX threads
-- `SCHED_NORMAL` vs `SCHED_FIFO`
-- Thread priorities
-- CPU affinity
-- Barrier synchronization
-- Busy-wait execution for scheduling observation
-
-### 3. Kfetch Kernel Module
-
-This project implements a custom Linux kernel module with a `kfetch`-style interface via a character device.
-
-**Key topics**
-- Linux kernel module development
-- Character device registration
-- Kernel read/write operations
-- Bitmask-based output control
-- System information reporting from kernel space
-
-## Skills Demonstrated
-
-- Linux kernel development
-- System call implementation
-- Kernel module programming
-- POSIX multithreading
-- Linux scheduling policies
-- RISC-V cross-compilation
-- QEMU-based system testing
-- Makefile-based build workflows
-
-## Notes
-
-- Each subfolder contains its own README with project-specific details and build instructions.
-- Reports are intentionally not included; this repository focuses on source code, configuration, and reproducible project structure.
-- Both user-space and kernel-space operating systems programming topics are covered in this repository.
+> **Scope** · These are teaching exercises for a patched Linux 6.1 kernel. System call numbers 451 and 452 belong to this guest ABI. Keep the custom calls and shared buffer inside the lab.
