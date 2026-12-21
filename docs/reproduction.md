@@ -52,6 +52,8 @@ cmp docs/scheduler.svg build/compare.svg
 
 The saved [guest transcript](guest.txt) starts at the guest identification line. The firmware banner and host build paths are omitted. Keep a new run's CSVs separate from the example when comparing results.
 
+The exporter creates missing output directories. It rejects paths that collide with an input or another output, including the automatic `normal.csv` and `mixed.csv` from `--guest-log`. It stages every file before replacing previous reports. Each replacement is atomic individually. Use a fresh directory to keep older runs.
+
 ## Troubleshooting
 
 | Symptom | Check |

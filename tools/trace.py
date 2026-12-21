@@ -2,8 +2,11 @@
 """Verify scheduler observations and render them without third-party packages."""
 import argparse
 import csv
+from contextlib import ExitStack
 from dataclasses import dataclass
+from itertools import combinations
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 HEADER = "thread,round,policy,priority,cpu,start_ns,end_ns,cpu_ns"
 CASES = {"normal": [0, 0, 0], "mixed": [0, 10, 20]}
@@ -144,6 +147,58 @@ def render(traces):
     return "\n".join(parts) + "\n"
 
 
+def export(files, guest_log, output, html):
+    """Validate all inputs and stage a complete report before replacing any file."""
+    sources = [guest_log] if guest_log else files
+    outputs = [output] + ([html] if html else [])
+    if guest_log:
+        outputs.extend(output.with_name(name + ".csv") for name in CASES)
+
+    # Resolve aliases even when a target does not exist yet. For existing paths
+    # also compare file identities, since distinct names may be hard links.
+    def aliases(a, b):
+        return a.resolve() == b.resolve() or (a.exists() and b.exists() and a.samefile(b))
+
+    if any(aliases(a, b) for a, b in combinations(outputs, 2)):
+        raise ValueError("Each report file needs a distinct output path")
+    resolved = {p.resolve() for p in outputs}
+    for dest in outputs:
+        if any(aliases(src, dest) for src in sources):
+            raise ValueError(f"Output would replace an input recording: {dest}")
+        if dest.is_symlink() or (dest.exists() and not dest.is_file()):
+            raise ValueError(f"Expected a regular output file: {dest}")
+        if resolved.intersection(dest.resolve().parents):
+            raise ValueError(f"Another output would block the directory for {dest}")
+
+    payloads = {}
+    if guest_log:
+        blocks = extract_guest(guest_log.read_text(encoding="utf-8"))
+        for name, block in blocks.items():
+            payloads[output.with_name(name + ".csv")] = "\n".join(block) + "\n"
+        traces = [parse_trace(rows) for rows in blocks.values()]
+    else:
+        traces = [parse_trace(p.read_text(encoding="utf-8").splitlines()) for p in files]
+    svg = render(traces)
+    payloads[output] = svg
+    if html:
+        template = Path(__file__).with_name("report.html").read_text(encoding="utf-8")
+        source = "QEMU · RV64 · Linux 6.1.0-oslab" if guest_log else "Linux · CSV recording"
+        payloads[html] = template.replace("<!-- TRACE -->", svg).replace("<!-- SOURCE -->", source)
+
+    # Stage next to each destination so each rename stays on one filesystem.
+    with ExitStack() as stack:
+        pending = []
+        for dest, text in payloads.items():
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            folder = stack.enter_context(TemporaryDirectory(dir=dest.parent))
+            temp = Path(folder) / "report"
+            temp.write_bytes(text.encode("utf-8"))
+            pending.append((temp, dest))
+        for temp, dest in pending:
+            temp.replace(dest)
+    return sum(map(len, traces)) * 3
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("files", nargs="*", type=Path, help="One or more sched_demo CSV files")
@@ -154,23 +209,10 @@ def main():
     if bool(args.files) == bool(args.guest_log):
         parser.error("Choose either CSV input or --guest-log")
     try:
-        if args.guest_log:
-            blocks = extract_guest(args.guest_log.read_text(encoding="utf-8"))
-            for name, block in blocks.items():
-                (args.output.parent / (name + ".csv")).write_bytes(("\n".join(block) + "\n").encode())
-            traces = [parse_trace(rows) for rows in blocks.values()]
-        else:
-            traces = [parse_trace(p.read_text(encoding="utf-8").splitlines()) for p in args.files]
-        svg = render(traces)
-        args.output.write_bytes(svg.encode("utf-8"))
-        if args.html:
-            template = Path(__file__).with_name("report.html").read_text(encoding="utf-8")
-            source = "QEMU · RV64 · Linux 6.1.0-oslab" if args.guest_log else "Linux · CSV recording"
-            page = template.replace("<!-- TRACE -->", svg).replace("<!-- SOURCE -->", source)
-            args.html.write_bytes(page.encode("utf-8"))
+        count = export(args.files, args.guest_log, args.output, args.html)
     except (OSError, ValueError, csv.Error) as error:
         parser.error(str(error))
-    print(f"Verified {sum(map(len, traces)) * 3} intervals and wrote {args.output}")
+    print(f"Verified {count} intervals and wrote {args.output}")
 
 
 if __name__ == "__main__":

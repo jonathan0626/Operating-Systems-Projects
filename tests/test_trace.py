@@ -6,7 +6,7 @@ import tempfile
 import unittest
 import xml.etree.ElementTree as ET
 
-from tools.trace import HEADER, extract_guest, parse_trace, render
+from tools.trace import HEADER, export, extract_guest, parse_trace, render
 
 ROOT = Path(__file__).resolve().parents[1]
 RECORDING = ROOT / "docs" / "guest.txt"
@@ -55,9 +55,37 @@ class TraceTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 parse_trace(rows)
 
-    def test_export(self):
+    def test_export_preserves_inputs_and_rejects_aliased_destinations(self):
         with tempfile.TemporaryDirectory() as temp:
             folder = Path(temp)
+            source = folder / "recording.csv"
+            sample = "\n".join(extract_guest(LOG)["normal"])
+            source.write_bytes(sample.encode())
+            out = folder / "trace.svg"
+            for dest, html in [(source, None), (out, source), (out, out),
+                               (out, out / "index.html"), (out, folder / "x" / ".." / out.name)]:
+                with self.subTest(dest=dest, html=html), self.assertRaises(ValueError):
+                    export([source], None, dest, html)
+            self.assertEqual(source.read_bytes(), sample.encode())
+            self.assertFalse(out.exists())
+
+    def test_guest_csv_collision_and_late_staging_failure(self):
+        with tempfile.TemporaryDirectory() as temp:
+            folder = Path(temp)
+            out = folder / "trace.svg"
+            out.write_bytes(b"prior report")
+            blocked = folder / "file"
+            blocked.write_bytes(b"occupied")
+            with self.assertRaises(ValueError):
+                export([], RECORDING, out, folder / "mixed.csv")
+            with self.assertRaises(OSError):
+                export([], RECORDING, out, blocked / "report.html")
+            self.assertEqual(out.read_bytes(), b"prior report")
+            self.assertEqual(set(folder.iterdir()), {out, blocked})
+
+    def test_export(self):
+        with tempfile.TemporaryDirectory() as temp:
+            folder = Path(temp) / "new" / "report"
             out = folder / "trace.html"
             subprocess.run([sys.executable, str(ROOT / "tools/trace.py"), "--guest-log",
                             str(RECORDING), "-o", str(folder / "trace.svg"), "--html", str(out)],
