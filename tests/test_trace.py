@@ -6,7 +6,7 @@ import tempfile
 import unittest
 import xml.etree.ElementTree as ET
 
-from tools.trace import HEADER, export, extract_guest, parse_trace, render
+from tools.trace import HEADER, axis, export, extract_guest, parse_trace, render
 
 ROOT = Path(__file__).resolve().parents[1]
 RECORDING = ROOT / "docs" / "guest.txt"
@@ -14,6 +14,33 @@ LOG = RECORDING.read_text(encoding="utf-8")
 
 
 class TraceTests(unittest.TestCase):
+    def test_nanosecond_scale_and_run_identity(self):
+        tiny = parse_trace([HEADER, "0,1,NORMAL,0,2,0,8,5", "0,2,NORMAL,0,2,9,14,4",
+                            "0,3,NORMAL,0,2,17,23,4"])
+        svg = ET.fromstring(render([tiny]))
+        labels = [t.text for t in svg.findall(".//{*}text")]
+        self.assertIn("25 ns", labels)
+        self.assertIn("13 ns", labels)
+        bars = svg.findall(".//{*}rect[@data-round]")
+        self.assertTrue(all(float(b.get("width")) > 100 for b in bars))
+        self.assertIn("elapsed 8 ns", bars[0].find("{*}title").text)
+        # Short intervals must remain selectable next to much longer recordings.
+        large = parse_trace([HEADER, "0,1,NORMAL,0,2,0,1000000000,1",
+                             "0,2,NORMAL,0,2,1000000000,1000000001,1",
+                             "0,3,NORMAL,0,2,1000000001,1000000002,1"])
+        chart = ET.fromstring(render([tiny, large]))
+        bars = chart.findall(".//{*}rect[@data-round]")
+        self.assertTrue(all(float(bar.get("width")) > 0 for bar in bars))
+        self.assertEqual([b.get("data-run") for b in bars], ["1"] * 3 + ["2"] * 3)
+        self.assertEqual({b.get("data-cpu") for b in bars}, {"2"})
+
+    def test_shared_axis_bounds(self):
+        for peak in [1, 5, 6, 11, 50, 51, 500, 501, 10**6, 226414600, 2**64 - 1]:
+            with self.subTest(peak=peak):
+                self.assertGreaterEqual(axis(peak), peak)
+                self.assertEqual(axis(peak) % 5, 0)
+                self.assertLessEqual(axis(peak), max(5, peak * 3))
+
     def test_reproduce_chart(self):
         cases = extract_guest(LOG)
         self.assertEqual(list(cases), ["normal", "mixed"])
