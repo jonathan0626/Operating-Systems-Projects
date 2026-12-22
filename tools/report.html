@@ -8,68 +8,128 @@
   :root { color-scheme: dark; font:15px/1.5 system-ui,sans-serif; background:#081321; color:#f4f8ff }
   * { box-sizing:border-box }
   main { max-width:1170px; margin:auto; padding:26px 3% }
-  header,section,nav { display:flex; align-items:center; justify-content:space-between; gap:12px }
+  header,nav,.tools { display:flex; align-items:center; justify-content:space-between; gap:12px }
   header { padding:0 0 20px; border-bottom:1px solid #2d425b; flex-wrap:wrap }
   header strong { font-size:19px; letter-spacing:-.025em }
   header strong::before { content:""; display:inline-block; background:#57dbbf; height:17px; width:6px; margin-right:12px; border-radius:3px }
   header span,p,small { color:#afc2d8 }
   header span,output,button { font-family:ui-monospace,Consolas,monospace }
-  .chart { margin:22px 0 14px; overflow:auto; border-radius:16px; border:1px solid #2d425b }
+  .chart { margin:16px 0 14px; overflow:auto; border-radius:16px; border:1px solid #2d425b }
   svg { display:block; width:100%; height:auto; min-width:790px; background:#0e1c2e }
   rect[data-round] { cursor:pointer }
   rect[data-round]:hover,rect[data-round]:focus,rect[data-round].picked { stroke:#fff; stroke-width:3; outline:none }
-  section { background:#12243a; padding:20px 24px; flex-wrap:wrap; border-radius:16px; border:1px solid #344c67 }
-  section div { display:grid; gap:4px }
-  output { font-size:19px; font-weight:600; white-space:nowrap }
+  section { background:#12243a; padding:16px 20px; border-radius:16px; border:1px solid #344c67 }
+  .tools { flex-wrap:wrap; margin-bottom:14px; border-bottom:1px solid #344c67; padding-bottom:14px }
+  #position { color:#77eed4; font-weight:650; font-variant-numeric:tabular-nums; margin-right:auto }
+  label { display:flex; gap:6px; align-items:center; min-height:44px; cursor:pointer; color:#dceaff }
+  input { width:18px; height:18px; accent-color:#57dbbf }
+  .stats { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px }
+  output { display:block; font-size:17px; font-weight:600; overflow-wrap:anywhere; font-variant-numeric:tabular-nums }
   small { font-size:13px }
-  button { background:#1e3753; color:#dceaff; border:1px solid #3d5874; font-size:18px; cursor:pointer; width:43px; height:41px; border-radius:10px }
+  button { background:#1e3753; color:#dceaff; border:1px solid #3d5874; font-size:18px; cursor:pointer; width:46px; height:44px; border-radius:10px }
   button:hover,button:focus { color:#081321; background:#57dbbf }
   p { font-size:14px; max-width:86ch }
-  @media (max-width:720px) { section div { flex-basis:44% } output { font-size:15px } }
+  @media (max-width:800px) {
+    /* Keep all three rounds on screen. The panel carries the selected policy. */
+    svg.compact { min-width:0 }
+    .compact .detail { display:none }
+    .compact .limit { transform:translateX(-486px); text-anchor:end }
+    .compact .limit,.compact .run { font-size:21px }
+    .compact .grid,.compact rect[data-round] {
+      transform:translateX(96px) scaleX(.55) translateX(-246px);
+      vector-effect:non-scaling-stroke;
+    }
+    .stats { grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px }
+    output { font-size:15px }
+    section { padding:12px 14px }
+    #position { flex-basis:100% }
+    .tools { gap:6px }
+    nav { gap:8px }
+  }
+  section:has(input:checked) .stats { grid-template-columns:repeat(auto-fit,minmax(min(100%,24ch),1fr)) }
 </style>
 </head>
 <body>
 <main>
   <header><strong>Operating systems / Trace explorer</strong><span><!-- SOURCE --></span></header>
-  <div class="chart"><!-- TRACE --></div>
-  <section aria-label="Selected interval" aria-live="polite">
-    <div><small id="policy">Worker</small><output id="worker"></output></div>
-    <div><small>Start time</small><output id="start"></output></div>
-    <div><small>Elapsed time</small><output id="elapsed"></output></div>
-    <div><small>Thread CPU time</small><output id="used"></output></div>
-    <nav aria-label="Browse intervals"><button id="back" aria-label="Previous interval">←</button><button id="next" aria-label="Next interval">→</button></nav>
+  <div class="chart" id="chart"><!-- TRACE --></div>
+  <section aria-label="Selected interval">
+    <div class="tools">
+      <span id="position"></span>
+      <label><input type="checkbox" id="exact">Exact ns</label>
+      <nav aria-label="Browse intervals"><button id="back" aria-label="Previous interval">←</button><button id="next" aria-label="Next interval">→</button></nav>
+    </div>
+    <div class="stats" aria-live="polite" aria-atomic="true" aria-describedby="position">
+      <div><small id="policy">Worker</small><output id="worker"></output></div>
+      <div><small>Start time</small><output id="start"></output></div>
+      <div><small>Elapsed time</small><output id="elapsed"></output></div>
+      <div><small>Thread CPU time</small><output id="used"></output></div>
+    </div>
   </section>
-  <p>Choose a block to inspect one busy wait. Use the arrows to move between rounds. Each row reports one worker. All workers in a run share one logical CPU.</p>
+  <p>Choose a block to inspect one busy wait. Use ← and → to step through intervals, ↑ and ↓ to compare the same round across workers. Home and End jump to the first and last intervals.</p>
   <p>Elapsed time comes from the monotonic clock. Thread CPU time counts only execution charged to that thread. Each run starts at its own synchronization point.</p>
 </main>
 <script>
 "use strict";
 const el = id => document.getElementById(id);
 const bars = Array.from(document.querySelectorAll("rect[data-round]"));
-const ms = ns => (ns/1e6).toFixed(3)+" ms";
+function format(ns) {
+  if (el("exact").checked || ns < 1000n) return ns+" ns";
+  if (ns < 1000000n) return (Number(ns)/1000).toFixed(3)+" µs";
+  return (Number(ns)/1e6).toFixed(3)+" ms";
+}
+function reveal(bar) {
+  const chart = el("chart");
+  const {left,right} = chart.getBoundingClientRect();
+  const box = bar.getBoundingClientRect();
+  if (box.left < left || box.right > right) {
+    chart.scrollLeft += (box.left + box.right - left - right) / 2;
+  }
+}
 let index = 0;
-function choose(i) {
+function choose(i, scroll = true) {
   bars[index].classList.remove("picked");
+  bars[index].setAttribute("tabindex","-1");
+  bars[index].setAttribute("aria-pressed","false");
   index = (i+bars.length)%bars.length;
   const bar = bars[index], row = bar.dataset;
   bar.classList.add("picked");
+  bar.setAttribute("tabindex","0");
+  bar.setAttribute("aria-pressed","true");
+  el("position").textContent = `Run ${row.run} · CPU ${row.cpu} · ${index+1} / ${bars.length}`;
   el("worker").textContent = `T${row.worker} · Round ${row.round}`;
   el("policy").textContent = row.policy === "FIFO" ? "FIFO · priority "+row.priority : "NORMAL";
-  el("start").textContent = ms(row.start);
-  el("elapsed").textContent = ms(row.end-row.start);
-  el("used").textContent = ms(row.used);
+  const start = BigInt(row.start);
+  el("start").textContent = format(start);
+  el("elapsed").textContent = format(BigInt(row.end) - start);
+  el("used").textContent = format(BigInt(row.used));
+  if (scroll) reveal(bar);
 }
-document.querySelector("svg").setAttribute("role","group");
+const svg = document.querySelector("svg");
+svg.setAttribute("role","group");
+const compact = matchMedia("(max-width:800px)");
+function resizeChart() {
+  const width = compact.matches ? 535 : 1200;
+  svg.classList.toggle("compact", compact.matches);
+  svg.setAttribute("width", width);
+  svg.setAttribute("viewBox", "0 0 "+width+" "+svg.getAttribute("height"));
+}
+compact.addEventListener("change",resizeChart);
+resizeChart();
 bars.forEach((bar,i) => {
   bar.setAttribute("role","button");
-  bar.setAttribute("tabindex","0");
+  bar.setAttribute("tabindex","-1");
+  bar.setAttribute("aria-pressed","false");
   bar.setAttribute("aria-label",bar.querySelector("title").textContent);
   bar.onclick = () => choose(i);
   bar.onfocus = () => choose(i);
   bar.onkeydown = event => {
-    if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
+    // Each worker always has three rounds in trace order.
+    const target = {ArrowRight:i+1, ArrowLeft:i-1, ArrowUp:i-3, ArrowDown:i+3,
+                    Home:0, End:bars.length-1}[event.key];
+    if (Number.isInteger(target)) {
       event.preventDefault();
-      bars[(i+(event.key === "ArrowRight" ? 1 : -1)+bars.length)%bars.length].focus();
+      bars[(target+bars.length)%bars.length].focus();
     } else if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
       choose(i);
@@ -78,7 +138,8 @@ bars.forEach((bar,i) => {
 });
 el("back").onclick = () => choose(index-1);
 el("next").onclick = () => choose(index+1);
-choose(0);
+el("exact").onchange = () => choose(index, false);
+choose(0, false);
 </script>
 </body>
 </html>

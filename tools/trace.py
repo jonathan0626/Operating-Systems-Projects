@@ -13,6 +13,27 @@ CASES = {"normal": [0, 0, 0], "mixed": [0, 10, 20]}
 NS_PER_MS = 1_000_000
 
 
+def time_unit(ns):
+    for factor, unit in ((10**9, "s"), (NS_PER_MS, "ms"), (1000, "µs")):
+        if ns >= factor:
+            return factor, unit
+    return 1, "ns"
+
+
+def duration(ns):
+    factor, unit = time_unit(ns)
+    return f"{ns / factor:.2f} {unit}" if factor > 1 else f"{ns} ns"
+
+
+def axis(peak):
+    """Five equal ticks, with an integer spacing of 1, 2 or 5 times a power of ten."""
+    base = 1
+    while 50 * base < peak:
+        base *= 10
+    spacing = next(k * base for k in (1, 2, 5, 10) if 5 * k * base >= peak)
+    return spacing * 5
+
+
 @dataclass(frozen=True)
 class Sample:
     thread: int
@@ -24,10 +45,10 @@ class Sample:
     end: int
     used: int
 
-    def description(self):
-        return (f"T{self.thread} · {self.policy} · round {self.iteration}  /  "
-                f"{self.start / NS_PER_MS:.3f}–{self.end / NS_PER_MS:.3f} ms  /  "
-                f"{self.used / NS_PER_MS:.3f} ms CPU")
+    def description(self, run):
+        return (f"Run {run} · CPU {self.cpu} · T{self.thread} · {self.policy} · "
+                f"round {self.iteration} / start {self.start} ns / "
+                f"elapsed {self.end - self.start} ns / CPU time {self.used} ns")
 
 
 def parse_trace(lines):
@@ -93,12 +114,9 @@ def render(traces):
     left, width, row_height = 246, 747, 44
     height = 134 + sum(72 + row_height*len(t) for t in traces)
     peak = max(worker[-1].end for trace in traces for worker in trace)
-    # Share one axis across runs. Prefer round tick labels at any scale.
-    step = 1
-    while 5 * step * NS_PER_MS < peak:
-        step *= 10
-    span = next(k * step for k in (1, 2, 2.5, 5) if k * step * NS_PER_MS >= peak)
-    scale = width / (span * NS_PER_MS)
+    span = axis(peak)
+    factor, unit = time_unit(span)
+    scale = width / span
     parts = [
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 {height}" '
         f'width="1200" height="{height}" role="img" aria-labelledby="title desc">',
@@ -108,40 +126,44 @@ def render(traces):
         f'<rect width="1200" height="{height}" fill="#0e1c2e" rx="18"/>',
         '<g font-family="Segoe UI,DejaVu Sans,sans-serif" fill="#f4f8ff" font-size="19">',
         '<text x="38" y="50" font-weight="700" font-size="28">Single-CPU scheduling</text>',
-        '<text x="1160" y="48" text-anchor="end" fill="#afc2d8">Elapsed intervals · 3 rounds per worker</text>',
+        '<text class="detail" x="1160" y="48" text-anchor="end" fill="#afc2d8">Elapsed intervals · 3 rounds per worker</text>',
         '<path d="M38 75H1162" stroke="#324860"/>',
     ]
     y = 75
-    for trace in traces:
+    for run, trace in enumerate(traces, 1):
         kinds = {worker[0].policy for worker in trace}
         title = "NORMAL + FIFO" if len(kinds) > 1 else next(iter(kinds))
-        parts.append(f'<text x="38" y="{y+42}" font-weight="700">{title}</text>')
-        parts.append(f'<text x="1160" y="{y+42}" text-anchor="end" fill="#afc2d8">CPU time</text>')
+        parts.append(f'<text class="run" x="38" y="{y+42}" font-size="17" font-weight="700">{run:02} / {title}</text>')
+        parts.append(f'<text class="detail" x="1160" y="{y+42}" text-anchor="end" fill="#afc2d8">CPU time</text>')
         y += 67
         for step in range(6):
             x = left + width * step / 5
-            parts.append(f'<path d="M{x:g} {y-12}v{len(trace)*row_height}" stroke="#30445b"/>')
-            parts.append(f'<text x="{x:g}" y="{y-26}" font-size="17" fill="#afc2d8" '
-                         f'text-anchor="middle">{span * step / 5:g} ms</text>')
+            parts.append(f'<path class="grid" d="M{x:g} {y-12}v{len(trace)*row_height}" stroke="#30445b"/>')
+            tick = "limit" if step == 5 else "detail"
+            parts.append(f'<text class="{tick}" x="{x:g}" y="{y-26}" font-size="17" fill="#afc2d8" '
+                         f'text-anchor="middle">{span * step / (5 * factor):g} {unit}</text>')
         for worker in trace:
             first = worker[0]
             color = "#57dbbf" if first.policy == "NORMAL" else "#ffbd70"
             label = "NORMAL" if not first.priority else f"FIFO · {first.priority}"
             parts.append(f'<text x="38" y="{y+7}" font-weight="700">T{first.thread}</text>')
-            parts.append(f'<text x="102" y="{y+7}" fill="{color}">{label}</text>')
+            parts.append(f'<text class="detail" x="102" y="{y+7}" fill="{color}">{label}</text>')
             for r in worker:
                 x = left + r.start * scale
                 w = (r.end - r.start) * scale
-                parts.append(f'<rect x="{x:.3f}" y="{y-12}" width="{w:.3f}" height="24" '
-                             f'rx="4" fill="{color}" stroke="#0e1c2e" stroke-width="1.8" '
+                # A hairline keeps sub-pixel intervals visible on a shared time axis.
+                stroke = color if w < 3 else "#0e1c2e"
+                parts.append(f'<rect x="{x:.3f}" y="{y-12}" width="{w:.9g}" height="24" '
+                             f'rx="4" fill="{color}" stroke="{stroke}" stroke-width="1.8" '
+                             f'data-run="{run}" data-cpu="{r.cpu}" '
                              f'data-round="{r.iteration}" data-worker="{r.thread}" data-policy="{r.policy}" '
                              f'data-priority="{r.priority}" data-start="{r.start}" data-end="{r.end}" '
-                             f'data-used="{r.used}"><title>{r.description()}</title></rect>')
-            used = sum(r.used for r in worker) / NS_PER_MS
-            parts.append(f'<text x="1160" y="{y+7}" text-anchor="end">{used:.2f} ms</text>')
+                             f'data-used="{r.used}"><title>{r.description(run)}</title></rect>')
+            used = duration(sum(r.used for r in worker))
+            parts.append(f'<text class="detail" x="1160" y="{y+7}" text-anchor="end">{used}</text>')
             y += row_height
         y += 5
-    parts.append(f'<text x="38" y="{height-24}" fill="#afc2d8" font-size="17">'
+    parts.append(f'<text class="detail" x="38" y="{height-24}" fill="#afc2d8" font-size="17">'
                  'Intervals include time waiting to be scheduled. Overlap does not imply parallel execution.</text>')
     parts.append('</g></svg>')
     return "\n".join(parts) + "\n"

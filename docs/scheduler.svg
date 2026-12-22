@@ -4,71 +4,71 @@
 <rect width="1200" height="542" fill="#0e1c2e" rx="18"/>
 <g font-family="Segoe UI,DejaVu Sans,sans-serif" fill="#f4f8ff" font-size="19">
 <text x="38" y="50" font-weight="700" font-size="28">Single-CPU scheduling</text>
-<text x="1160" y="48" text-anchor="end" fill="#afc2d8">Elapsed intervals · 3 rounds per worker</text>
+<text class="detail" x="1160" y="48" text-anchor="end" fill="#afc2d8">Elapsed intervals · 3 rounds per worker</text>
 <path d="M38 75H1162" stroke="#324860"/>
-<text x="38" y="117" font-weight="700">NORMAL</text>
-<text x="1160" y="117" text-anchor="end" fill="#afc2d8">CPU time</text>
-<path d="M246 130v132" stroke="#30445b"/>
-<text x="246" y="116" font-size="17" fill="#afc2d8" text-anchor="middle">0 ms</text>
-<path d="M395.4 130v132" stroke="#30445b"/>
-<text x="395.4" y="116" font-size="17" fill="#afc2d8" text-anchor="middle">50 ms</text>
-<path d="M544.8 130v132" stroke="#30445b"/>
-<text x="544.8" y="116" font-size="17" fill="#afc2d8" text-anchor="middle">100 ms</text>
-<path d="M694.2 130v132" stroke="#30445b"/>
-<text x="694.2" y="116" font-size="17" fill="#afc2d8" text-anchor="middle">150 ms</text>
-<path d="M843.6 130v132" stroke="#30445b"/>
-<text x="843.6" y="116" font-size="17" fill="#afc2d8" text-anchor="middle">200 ms</text>
-<path d="M993 130v132" stroke="#30445b"/>
-<text x="993" y="116" font-size="17" fill="#afc2d8" text-anchor="middle">250 ms</text>
+<text class="run" x="38" y="117" font-size="17" font-weight="700">01 / NORMAL</text>
+<text class="detail" x="1160" y="117" text-anchor="end" fill="#afc2d8">CPU time</text>
+<path class="grid" d="M246 130v132" stroke="#30445b"/>
+<text class="detail" x="246" y="116" font-size="17" fill="#afc2d8" text-anchor="middle">0 ms</text>
+<path class="grid" d="M395.4 130v132" stroke="#30445b"/>
+<text class="detail" x="395.4" y="116" font-size="17" fill="#afc2d8" text-anchor="middle">50 ms</text>
+<path class="grid" d="M544.8 130v132" stroke="#30445b"/>
+<text class="detail" x="544.8" y="116" font-size="17" fill="#afc2d8" text-anchor="middle">100 ms</text>
+<path class="grid" d="M694.2 130v132" stroke="#30445b"/>
+<text class="detail" x="694.2" y="116" font-size="17" fill="#afc2d8" text-anchor="middle">150 ms</text>
+<path class="grid" d="M843.6 130v132" stroke="#30445b"/>
+<text class="detail" x="843.6" y="116" font-size="17" fill="#afc2d8" text-anchor="middle">200 ms</text>
+<path class="grid" d="M993 130v132" stroke="#30445b"/>
+<text class="limit" x="993" y="116" font-size="17" fill="#afc2d8" text-anchor="middle">250 ms</text>
 <text x="38" y="149" font-weight="700">T0</text>
-<text x="102" y="149" fill="#57dbbf">NORMAL</text>
-<rect x="248.003" y="130" width="75.414" height="24" rx="4" fill="#57dbbf" stroke="#0e1c2e" stroke-width="1.8" data-round="1" data-worker="0" data-policy="NORMAL" data-priority="0" data-start="670200" data-end="25909100" data-used="9038300"><title>T0 · NORMAL · round 1  /  0.670–25.909 ms  /  9.038 ms CPU</title></rect>
-<rect x="323.817" y="130" width="74.805" height="24" rx="4" fill="#57dbbf" stroke="#0e1c2e" stroke-width="1.8" data-round="2" data-worker="0" data-policy="NORMAL" data-priority="0" data-start="26043200" data-end="51078200" data-used="9386200"><title>T0 · NORMAL · round 2  /  26.043–51.078 ms  /  9.386 ms CPU</title></rect>
-<rect x="398.625" y="130" width="95.057" height="24" rx="4" fill="#57dbbf" stroke="#0e1c2e" stroke-width="1.8" data-round="3" data-worker="0" data-policy="NORMAL" data-priority="0" data-start="51079300" data-end="82892200" data-used="8255700"><title>T0 · NORMAL · round 3  /  51.079–82.892 ms  /  8.256 ms CPU</title></rect>
-<text x="1160" y="149" text-anchor="end">26.68 ms</text>
+<text class="detail" x="102" y="149" fill="#57dbbf">NORMAL</text>
+<rect x="248.003" y="130" width="75.4138332" height="24" rx="4" fill="#57dbbf" stroke="#0e1c2e" stroke-width="1.8" data-run="1" data-cpu="0" data-round="1" data-worker="0" data-policy="NORMAL" data-priority="0" data-start="670200" data-end="25909100" data-used="9038300"><title>Run 1 · CPU 0 · T0 · NORMAL · round 1 / start 670200 ns / elapsed 25238900 ns / CPU time 9038300 ns</title></rect>
+<rect x="323.817" y="130" width="74.80458" height="24" rx="4" fill="#57dbbf" stroke="#0e1c2e" stroke-width="1.8" data-run="1" data-cpu="0" data-round="2" data-worker="0" data-policy="NORMAL" data-priority="0" data-start="26043200" data-end="51078200" data-used="9386200"><title>Run 1 · CPU 0 · T0 · NORMAL · round 2 / start 26043200 ns / elapsed 25035000 ns / CPU time 9386200 ns</title></rect>
+<rect x="398.625" y="130" width="95.0569452" height="24" rx="4" fill="#57dbbf" stroke="#0e1c2e" stroke-width="1.8" data-run="1" data-cpu="0" data-round="3" data-worker="0" data-policy="NORMAL" data-priority="0" data-start="51079300" data-end="82892200" data-used="8255700"><title>Run 1 · CPU 0 · T0 · NORMAL · round 3 / start 51079300 ns / elapsed 31812900 ns / CPU time 8255700 ns</title></rect>
+<text class="detail" x="1160" y="149" text-anchor="end">26.68 ms</text>
 <text x="38" y="193" font-weight="700">T1</text>
-<text x="102" y="193" fill="#57dbbf">NORMAL</text>
-<rect x="267.857" y="174" width="74.763" height="24" rx="4" fill="#57dbbf" stroke="#0e1c2e" stroke-width="1.8" data-round="1" data-worker="1" data-policy="NORMAL" data-priority="0" data-start="7314800" data-end="32335800" data-used="9086900"><title>T1 · NORMAL · round 1  /  7.315–32.336 ms  /  9.087 ms CPU</title></rect>
-<rect x="342.624" y="174" width="74.725" height="24" rx="4" fill="#57dbbf" stroke="#0e1c2e" stroke-width="1.8" data-round="2" data-worker="1" data-policy="NORMAL" data-priority="0" data-start="32337300" data-end="57345500" data-used="9189500"><title>T1 · NORMAL · round 2  /  32.337–57.346 ms  /  9.190 ms CPU</title></rect>
-<rect x="417.350" y="174" width="74.834" height="24" rx="4" fill="#57dbbf" stroke="#0e1c2e" stroke-width="1.8" data-round="3" data-worker="1" data-policy="NORMAL" data-priority="0" data-start="57346100" data-end="82391000" data-used="8958300"><title>T1 · NORMAL · round 3  /  57.346–82.391 ms  /  8.958 ms CPU</title></rect>
-<text x="1160" y="193" text-anchor="end">27.23 ms</text>
+<text class="detail" x="102" y="193" fill="#57dbbf">NORMAL</text>
+<rect x="267.857" y="174" width="74.762748" height="24" rx="4" fill="#57dbbf" stroke="#0e1c2e" stroke-width="1.8" data-run="1" data-cpu="0" data-round="1" data-worker="1" data-policy="NORMAL" data-priority="0" data-start="7314800" data-end="32335800" data-used="9086900"><title>Run 1 · CPU 0 · T1 · NORMAL · round 1 / start 7314800 ns / elapsed 25021000 ns / CPU time 9086900 ns</title></rect>
+<rect x="342.624" y="174" width="74.7245016" height="24" rx="4" fill="#57dbbf" stroke="#0e1c2e" stroke-width="1.8" data-run="1" data-cpu="0" data-round="2" data-worker="1" data-policy="NORMAL" data-priority="0" data-start="32337300" data-end="57345500" data-used="9189500"><title>Run 1 · CPU 0 · T1 · NORMAL · round 2 / start 32337300 ns / elapsed 25008200 ns / CPU time 9189500 ns</title></rect>
+<rect x="417.350" y="174" width="74.8341612" height="24" rx="4" fill="#57dbbf" stroke="#0e1c2e" stroke-width="1.8" data-run="1" data-cpu="0" data-round="3" data-worker="1" data-policy="NORMAL" data-priority="0" data-start="57346100" data-end="82391000" data-used="8958300"><title>Run 1 · CPU 0 · T1 · NORMAL · round 3 / start 57346100 ns / elapsed 25044900 ns / CPU time 8958300 ns</title></rect>
+<text class="detail" x="1160" y="193" text-anchor="end">27.23 ms</text>
 <text x="38" y="237" font-weight="700">T2</text>
-<text x="102" y="237" fill="#57dbbf">NORMAL</text>
-<rect x="256.335" y="218" width="74.798" height="24" rx="4" fill="#57dbbf" stroke="#0e1c2e" stroke-width="1.8" data-round="1" data-worker="2" data-policy="NORMAL" data-priority="0" data-start="3458800" data-end="28491600" data-used="8270700"><title>T2 · NORMAL · round 1  /  3.459–28.492 ms  /  8.271 ms CPU</title></rect>
-<rect x="331.137" y="218" width="74.729" height="24" rx="4" fill="#57dbbf" stroke="#0e1c2e" stroke-width="1.8" data-round="2" data-worker="2" data-policy="NORMAL" data-priority="0" data-start="28493000" data-end="53502700" data-used="9200700"><title>T2 · NORMAL · round 2  /  28.493–53.503 ms  /  9.201 ms CPU</title></rect>
-<rect x="405.868" y="218" width="74.833" height="24" rx="4" fill="#57dbbf" stroke="#0e1c2e" stroke-width="1.8" data-round="3" data-worker="2" data-policy="NORMAL" data-priority="0" data-start="53503400" data-end="78547900" data-used="8902300"><title>T2 · NORMAL · round 3  /  53.503–78.548 ms  /  8.902 ms CPU</title></rect>
-<text x="1160" y="237" text-anchor="end">26.37 ms</text>
-<text x="38" y="321" font-weight="700">NORMAL + FIFO</text>
-<text x="1160" y="321" text-anchor="end" fill="#afc2d8">CPU time</text>
-<path d="M246 334v132" stroke="#30445b"/>
-<text x="246" y="320" font-size="17" fill="#afc2d8" text-anchor="middle">0 ms</text>
-<path d="M395.4 334v132" stroke="#30445b"/>
-<text x="395.4" y="320" font-size="17" fill="#afc2d8" text-anchor="middle">50 ms</text>
-<path d="M544.8 334v132" stroke="#30445b"/>
-<text x="544.8" y="320" font-size="17" fill="#afc2d8" text-anchor="middle">100 ms</text>
-<path d="M694.2 334v132" stroke="#30445b"/>
-<text x="694.2" y="320" font-size="17" fill="#afc2d8" text-anchor="middle">150 ms</text>
-<path d="M843.6 334v132" stroke="#30445b"/>
-<text x="843.6" y="320" font-size="17" fill="#afc2d8" text-anchor="middle">200 ms</text>
-<path d="M993 334v132" stroke="#30445b"/>
-<text x="993" y="320" font-size="17" fill="#afc2d8" text-anchor="middle">250 ms</text>
+<text class="detail" x="102" y="237" fill="#57dbbf">NORMAL</text>
+<rect x="256.335" y="218" width="74.7980064" height="24" rx="4" fill="#57dbbf" stroke="#0e1c2e" stroke-width="1.8" data-run="1" data-cpu="0" data-round="1" data-worker="2" data-policy="NORMAL" data-priority="0" data-start="3458800" data-end="28491600" data-used="8270700"><title>Run 1 · CPU 0 · T2 · NORMAL · round 1 / start 3458800 ns / elapsed 25032800 ns / CPU time 8270700 ns</title></rect>
+<rect x="331.137" y="218" width="74.7289836" height="24" rx="4" fill="#57dbbf" stroke="#0e1c2e" stroke-width="1.8" data-run="1" data-cpu="0" data-round="2" data-worker="2" data-policy="NORMAL" data-priority="0" data-start="28493000" data-end="53502700" data-used="9200700"><title>Run 1 · CPU 0 · T2 · NORMAL · round 2 / start 28493000 ns / elapsed 25009700 ns / CPU time 9200700 ns</title></rect>
+<rect x="405.868" y="218" width="74.832966" height="24" rx="4" fill="#57dbbf" stroke="#0e1c2e" stroke-width="1.8" data-run="1" data-cpu="0" data-round="3" data-worker="2" data-policy="NORMAL" data-priority="0" data-start="53503400" data-end="78547900" data-used="8902300"><title>Run 1 · CPU 0 · T2 · NORMAL · round 3 / start 53503400 ns / elapsed 25044500 ns / CPU time 8902300 ns</title></rect>
+<text class="detail" x="1160" y="237" text-anchor="end">26.37 ms</text>
+<text class="run" x="38" y="321" font-size="17" font-weight="700">02 / NORMAL + FIFO</text>
+<text class="detail" x="1160" y="321" text-anchor="end" fill="#afc2d8">CPU time</text>
+<path class="grid" d="M246 334v132" stroke="#30445b"/>
+<text class="detail" x="246" y="320" font-size="17" fill="#afc2d8" text-anchor="middle">0 ms</text>
+<path class="grid" d="M395.4 334v132" stroke="#30445b"/>
+<text class="detail" x="395.4" y="320" font-size="17" fill="#afc2d8" text-anchor="middle">50 ms</text>
+<path class="grid" d="M544.8 334v132" stroke="#30445b"/>
+<text class="detail" x="544.8" y="320" font-size="17" fill="#afc2d8" text-anchor="middle">100 ms</text>
+<path class="grid" d="M694.2 334v132" stroke="#30445b"/>
+<text class="detail" x="694.2" y="320" font-size="17" fill="#afc2d8" text-anchor="middle">150 ms</text>
+<path class="grid" d="M843.6 334v132" stroke="#30445b"/>
+<text class="detail" x="843.6" y="320" font-size="17" fill="#afc2d8" text-anchor="middle">200 ms</text>
+<path class="grid" d="M993 334v132" stroke="#30445b"/>
+<text class="limit" x="993" y="320" font-size="17" fill="#afc2d8" text-anchor="middle">250 ms</text>
 <text x="38" y="353" font-weight="700">T0</text>
-<text x="102" y="353" fill="#57dbbf">NORMAL</text>
-<rect x="698.124" y="334" width="74.805" height="24" rx="4" fill="#57dbbf" stroke="#0e1c2e" stroke-width="1.8" data-round="1" data-worker="0" data-policy="NORMAL" data-priority="0" data-start="151313300" data-end="176348600" data-used="24826100"><title>T0 · NORMAL · round 1  /  151.313–176.349 ms  /  24.826 ms CPU</title></rect>
-<rect x="772.933" y="334" width="74.787" height="24" rx="4" fill="#57dbbf" stroke="#0e1c2e" stroke-width="1.8" data-round="2" data-worker="0" data-policy="NORMAL" data-priority="0" data-start="176349700" data-end="201378800" data-used="25014900"><title>T0 · NORMAL · round 2  /  176.350–201.379 ms  /  25.015 ms CPU</title></rect>
-<rect x="847.723" y="334" width="74.803" height="24" rx="4" fill="#57dbbf" stroke="#0e1c2e" stroke-width="1.8" data-round="3" data-worker="0" data-policy="NORMAL" data-priority="0" data-start="201380000" data-end="226414600" data-used="25024600"><title>T0 · NORMAL · round 3  /  201.380–226.415 ms  /  25.025 ms CPU</title></rect>
-<text x="1160" y="353" text-anchor="end">74.87 ms</text>
+<text class="detail" x="102" y="353" fill="#57dbbf">NORMAL</text>
+<rect x="698.124" y="334" width="74.8054764" height="24" rx="4" fill="#57dbbf" stroke="#0e1c2e" stroke-width="1.8" data-run="2" data-cpu="0" data-round="1" data-worker="0" data-policy="NORMAL" data-priority="0" data-start="151313300" data-end="176348600" data-used="24826100"><title>Run 2 · CPU 0 · T0 · NORMAL · round 1 / start 151313300 ns / elapsed 25035300 ns / CPU time 24826100 ns</title></rect>
+<rect x="772.933" y="334" width="74.7869508" height="24" rx="4" fill="#57dbbf" stroke="#0e1c2e" stroke-width="1.8" data-run="2" data-cpu="0" data-round="2" data-worker="0" data-policy="NORMAL" data-priority="0" data-start="176349700" data-end="201378800" data-used="25014900"><title>Run 2 · CPU 0 · T0 · NORMAL · round 2 / start 176349700 ns / elapsed 25029100 ns / CPU time 25014900 ns</title></rect>
+<rect x="847.723" y="334" width="74.8033848" height="24" rx="4" fill="#57dbbf" stroke="#0e1c2e" stroke-width="1.8" data-run="2" data-cpu="0" data-round="3" data-worker="0" data-policy="NORMAL" data-priority="0" data-start="201380000" data-end="226414600" data-used="25024600"><title>Run 2 · CPU 0 · T0 · NORMAL · round 3 / start 201380000 ns / elapsed 25034600 ns / CPU time 25024600 ns</title></rect>
+<text class="detail" x="1160" y="353" text-anchor="end">74.87 ms</text>
 <text x="38" y="397" font-weight="700">T1</text>
-<text x="102" y="397" fill="#ffbd70">FIFO · 10</text>
-<rect x="471.732" y="378" width="75.325" height="24" rx="4" fill="#ffbd70" stroke="#0e1c2e" stroke-width="1.8" data-round="1" data-worker="1" data-policy="FIFO" data-priority="10" data-start="75546300" data-end="100755500" data-used="25032900"><title>T1 · FIFO · round 1  /  75.546–100.755 ms  /  25.033 ms CPU</title></rect>
-<rect x="547.064" y="378" width="74.760" height="24" rx="4" fill="#ffbd70" stroke="#0e1c2e" stroke-width="1.8" data-round="2" data-worker="1" data-policy="FIFO" data-priority="10" data-start="100757700" data-end="125777700" data-used="25006600"><title>T1 · FIFO · round 2  /  100.758–125.778 ms  /  25.007 ms CPU</title></rect>
-<rect x="621.827" y="378" width="74.839" height="24" rx="4" fill="#ffbd70" stroke="#0e1c2e" stroke-width="1.8" data-round="3" data-worker="1" data-policy="FIFO" data-priority="10" data-start="125778900" data-end="150825400" data-used="25028800"><title>T1 · FIFO · round 3  /  125.779–150.825 ms  /  25.029 ms CPU</title></rect>
-<text x="1160" y="397" text-anchor="end">75.07 ms</text>
+<text class="detail" x="102" y="397" fill="#ffbd70">FIFO · 10</text>
+<rect x="471.732" y="378" width="75.3250896" height="24" rx="4" fill="#ffbd70" stroke="#0e1c2e" stroke-width="1.8" data-run="2" data-cpu="0" data-round="1" data-worker="1" data-policy="FIFO" data-priority="10" data-start="75546300" data-end="100755500" data-used="25032900"><title>Run 2 · CPU 0 · T1 · FIFO · round 1 / start 75546300 ns / elapsed 25209200 ns / CPU time 25032900 ns</title></rect>
+<rect x="547.064" y="378" width="74.75976" height="24" rx="4" fill="#ffbd70" stroke="#0e1c2e" stroke-width="1.8" data-run="2" data-cpu="0" data-round="2" data-worker="1" data-policy="FIFO" data-priority="10" data-start="100757700" data-end="125777700" data-used="25006600"><title>Run 2 · CPU 0 · T1 · FIFO · round 2 / start 100757700 ns / elapsed 25020000 ns / CPU time 25006600 ns</title></rect>
+<rect x="621.827" y="378" width="74.838942" height="24" rx="4" fill="#ffbd70" stroke="#0e1c2e" stroke-width="1.8" data-run="2" data-cpu="0" data-round="3" data-worker="1" data-policy="FIFO" data-priority="10" data-start="125778900" data-end="150825400" data-used="25028800"><title>Run 2 · CPU 0 · T1 · FIFO · round 3 / start 125778900 ns / elapsed 25046500 ns / CPU time 25028800 ns</title></rect>
+<text class="detail" x="1160" y="397" text-anchor="end">75.07 ms</text>
 <text x="38" y="441" font-weight="700">T2</text>
-<text x="102" y="441" fill="#ffbd70">FIFO · 20</text>
-<rect x="246.593" y="422" width="74.753" height="24" rx="4" fill="#ffbd70" stroke="#0e1c2e" stroke-width="1.8" data-round="1" data-worker="2" data-policy="FIFO" data-priority="20" data-start="198300" data-end="25216200" data-used="25002600"><title>T2 · FIFO · round 1  /  0.198–25.216 ms  /  25.003 ms CPU</title></rect>
-<rect x="321.349" y="422" width="74.828" height="24" rx="4" fill="#ffbd70" stroke="#0e1c2e" stroke-width="1.8" data-round="2" data-worker="2" data-policy="FIFO" data-priority="20" data-start="25217300" data-end="50260000" data-used="25024500"><title>T2 · FIFO · round 2  /  25.217–50.260 ms  /  25.024 ms CPU</title></rect>
-<rect x="396.182" y="422" width="74.771" height="24" rx="4" fill="#ffbd70" stroke="#0e1c2e" stroke-width="1.8" data-round="3" data-worker="2" data-policy="FIFO" data-priority="20" data-start="50261700" data-end="75285300" data-used="25012000"><title>T2 · FIFO · round 3  /  50.262–75.285 ms  /  25.012 ms CPU</title></rect>
-<text x="1160" y="441" text-anchor="end">75.04 ms</text>
-<text x="38" y="518" fill="#afc2d8" font-size="17">Intervals include time waiting to be scheduled. Overlap does not imply parallel execution.</text>
+<text class="detail" x="102" y="441" fill="#ffbd70">FIFO · 20</text>
+<rect x="246.593" y="422" width="74.7534852" height="24" rx="4" fill="#ffbd70" stroke="#0e1c2e" stroke-width="1.8" data-run="2" data-cpu="0" data-round="1" data-worker="2" data-policy="FIFO" data-priority="20" data-start="198300" data-end="25216200" data-used="25002600"><title>Run 2 · CPU 0 · T2 · FIFO · round 1 / start 198300 ns / elapsed 25017900 ns / CPU time 25002600 ns</title></rect>
+<rect x="321.349" y="422" width="74.8275876" height="24" rx="4" fill="#ffbd70" stroke="#0e1c2e" stroke-width="1.8" data-run="2" data-cpu="0" data-round="2" data-worker="2" data-policy="FIFO" data-priority="20" data-start="25217300" data-end="50260000" data-used="25024500"><title>Run 2 · CPU 0 · T2 · FIFO · round 2 / start 25217300 ns / elapsed 25042700 ns / CPU time 25024500 ns</title></rect>
+<rect x="396.182" y="422" width="74.7705168" height="24" rx="4" fill="#ffbd70" stroke="#0e1c2e" stroke-width="1.8" data-run="2" data-cpu="0" data-round="3" data-worker="2" data-policy="FIFO" data-priority="20" data-start="50261700" data-end="75285300" data-used="25012000"><title>Run 2 · CPU 0 · T2 · FIFO · round 3 / start 50261700 ns / elapsed 25023600 ns / CPU time 25012000 ns</title></rect>
+<text class="detail" x="1160" y="441" text-anchor="end">75.04 ms</text>
+<text class="detail" x="38" y="518" fill="#afc2d8" font-size="17">Intervals include time waiting to be scheduled. Overlap does not imply parallel execution.</text>
 </g></svg>
