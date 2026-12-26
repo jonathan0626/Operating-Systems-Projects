@@ -28,10 +28,12 @@ python3 tools/trace.py first.csv second.csv -o build/compare.svg --html build/co
 
 Each run has its own time origin. The chart shares one scale across runs and marks very short intervals with a hairline. Select **Exact ns** for the recorded values, including intervals shorter than a microsecond.
 
+Select **By start time** to follow each run in timestamp order without losing your selection. In the recorded mixed run, step forward from T2’s third round to see T1 take over. T0 starts only after all six FIFO intervals.
+
 | Control | Action |
 | --- | --- |
 | Click a bar or use the two buttons | Inspect a round and see its run number and logical CPU |
-| Focus the chart and press ← or → | Step through consecutive intervals |
+| Focus the chart and press ← or → | Step in worker order or by start time within each run |
 | ↑ or ↓ | Compare the same round across workers and runs |
 | Home or End | Jump to the first or last interval |
 
