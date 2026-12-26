@@ -56,6 +56,7 @@
   <section aria-label="Selected interval">
     <div class="tools">
       <span id="position"></span>
+      <label><input type="checkbox" id="chronological">By start time</label>
       <label><input type="checkbox" id="exact">Exact ns</label>
       <nav aria-label="Browse intervals"><button id="back" aria-label="Previous interval">←</button><button id="next" aria-label="Next interval">→</button></nav>
     </div>
@@ -66,13 +67,27 @@
       <div><small>Thread CPU time</small><output id="used"></output></div>
     </div>
   </section>
-  <p>Choose a block to inspect one busy wait. Use ← and → to step through intervals, ↑ and ↓ to compare the same round across workers. Home and End jump to the first and last intervals.</p>
+  <p>Use ← and → to step through each worker’s rounds. Select <strong>By start time</strong> to follow the order in which workers started each interval within each run. ↑ and ↓ always compare the same round across workers. Home and End jump to the first and last intervals.</p>
   <p>Elapsed time comes from the monotonic clock. Thread CPU time counts only execution charged to that thread. Each run starts at its own synchronization point.</p>
 </main>
 <script>
 "use strict";
 const el = id => document.getElementById(id);
 const bars = Array.from(document.querySelectorAll("rect[data-round]"));
+// Runs have independent time origins. For simultaneous starts the stable sort
+// preserves the worker order used in the chart.
+const rows = bars.map((_, i) => i);
+const byStart = rows.slice().sort((a, b) => {
+  const left = bars[a].dataset, right = bars[b].dataset;
+  if (left.run !== right.run) return Number(left.run) - Number(right.run);
+  const delta = BigInt(left.start) - BigInt(right.start);
+  return delta < 0n ? -1 : delta > 0n ? 1 : 0;
+});
+const ranks = [];
+byStart.forEach((bar, rank) => { ranks[bar] = rank; });
+const order = () => el("chronological").checked ? byStart : rows;
+const position = () => el("chronological").checked ? ranks[index] : index;
+const step = offset => order()[(position() + offset + bars.length) % bars.length];
 function format(ns) {
   if (el("exact").checked || ns < 1000n) return ns+" ns";
   if (ns < 1000000n) return (Number(ns)/1000).toFixed(3)+" µs";
@@ -96,7 +111,7 @@ function choose(i, scroll = true) {
   bar.classList.add("picked");
   bar.setAttribute("tabindex","0");
   bar.setAttribute("aria-pressed","true");
-  el("position").textContent = `Run ${row.run} · CPU ${row.cpu} · ${index+1} / ${bars.length}`;
+  el("position").textContent = `Run ${row.run} · CPU ${row.cpu} · ${position()+1} / ${bars.length}`;
   el("worker").textContent = `T${row.worker} · Round ${row.round}`;
   el("policy").textContent = row.policy === "FIFO" ? "FIFO · priority "+row.priority : "NORMAL";
   const start = BigInt(row.start);
@@ -125,8 +140,8 @@ bars.forEach((bar,i) => {
   bar.onfocus = () => choose(i);
   bar.onkeydown = event => {
     // Each worker always has three rounds in trace order.
-    const target = {ArrowRight:i+1, ArrowLeft:i-1, ArrowUp:i-3, ArrowDown:i+3,
-                    Home:0, End:bars.length-1}[event.key];
+    const target = {ArrowRight:step(1), ArrowLeft:step(-1), ArrowUp:i-3, ArrowDown:i+3,
+                    Home:order()[0], End:order()[bars.length-1]}[event.key];
     if (Number.isInteger(target)) {
       event.preventDefault();
       bars[(target+bars.length)%bars.length].focus();
@@ -136,8 +151,9 @@ bars.forEach((bar,i) => {
     }
   };
 });
-el("back").onclick = () => choose(index-1);
-el("next").onclick = () => choose(index+1);
+el("back").onclick = () => choose(step(-1));
+el("next").onclick = () => choose(step(1));
+el("chronological").onchange = () => choose(index, false);
 el("exact").onchange = () => choose(index, false);
 choose(0, false);
 </script>

@@ -53,6 +53,30 @@ key(0,"ArrowDown");
 assert.equal(bars[3].attrs.tabindex,"0");
 key(3,"End");
 assert.equal(bars[17].attrs.tabindex,"0");
+// Switch order without moving the selection. T2 round 3 precedes T1 round 1.
+controls.chronological.checked = true;
+controls.chronological.onchange();
+assert.equal(bars[17].attrs.tabindex,"0");
+assert.match(controls.position.textContent, /12 \/ 18$/);
+controls.next.onclick();
+assert.equal(bars[12].attrs.tabindex,"0");
+key(12,"ArrowLeft");
+assert.equal(bars[17].attrs.tabindex,"0");
+key(17,"ArrowUp");
+assert.equal(bars[14].attrs.tabindex,"0");
+key(14,"End");
+assert.equal(bars[11].attrs.tabindex,"0");
+controls.next.onclick();
+// Never interleave two runs, even though run 2 has the smaller first timestamp.
+for (const i of [0,6,3,1,7,4,2,8,5,15,16,17,12,13,14,9,10,11]) {
+  assert.equal(bars[i].attrs.tabindex,"0");
+  key(i,"ArrowRight");
+}
+controls.back.onclick();
+assert.equal(bars[11].attrs.tabindex,"0");
+controls.chronological.checked = false;
+controls.chronological.onchange();
+assert.match(controls.position.textContent, /12 \/ 18$/);
 // The two readings round to the same Number. Subtract before formatting.
 Object.assign(bars[17].dataset, {start:"9007199254740992", end:"9007199254740993", used:"3500"});
 bars[17].onclick();
@@ -63,4 +87,4 @@ controls.exact.onchange();
 assert.equal(controls.start.textContent,"9007199254740992 ns");
 assert.equal(controls.used.textContent,"3500 ns");
 assert.equal(controls.elapsed.textContent,"1 ns");
-console.log("All 18 readouts, keyboard navigation and exact nanoseconds passed.");
+console.log("All 18 readouts, worker and chronological navigation and exact nanoseconds passed.");
